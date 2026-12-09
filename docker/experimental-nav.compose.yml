@@ -13,6 +13,15 @@ services:
           var href = (host === "localhost" || host === "127.0.0.1")
             ? "http://localhost:5194"
             : "https://wgui.wandersguide.site";
+          function mappedPath() {
+            var path = location.pathname.replace(/\/+$/, "") || "/";
+            var campaign = path.match(/^\/campaign\/(\d+)$/);
+            if (/^\/(?:builder|sheet)\/\d+$/.test(path)) return path;
+            if (campaign) return "/phase1/campaign/" + campaign[1];
+            if (path === "/campaigns") return "/phase1";
+            if (path === "/encounters") return "/phase1/encounters";
+            return "";
+          }
           function inject() {
             if (!document.body) return;
             var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -28,6 +37,11 @@ services:
               a.textContent = "Experimental";
               a.className = el.className;
               a.setAttribute("data-wgui-nav", "1");
+              a.addEventListener("click", function (ev) {
+                if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+                ev.preventDefault();
+                location.assign(href + mappedPath());
+              });
               el.insertAdjacentElement("afterend", a);
             }
           }
