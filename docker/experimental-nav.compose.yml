@@ -15,12 +15,33 @@ services:
             : "https://wgui.wandersguide.site";
           function mappedPath() {
             var path = location.pathname.replace(/\/+$/, "") || "/";
-            var campaign = path.match(/^\/campaign\/(\d+)$/);
+            var q = new URLSearchParams(location.search);
+            var m;
             if (/^\/(?:builder|sheet)\/\d+$/.test(path)) return path;
-            if (campaign) return "/phase1/campaign/" + campaign[1];
-            if (path === "/campaigns") return "/phase1";
+            if (/^\/stat-block\/[^/]+\/[^/]+$/.test(path)) return path;
+            if (path === "/" || path === "/campaigns") return "/phase1";
+            if (path === "/characters") return "/phase1/characters";
             if (path === "/encounters") return "/phase1/encounters";
+            if (path === "/account") return "/phase1/account";
+            if (path === "/homebrew") return "/phase1/homebrew";
+            if (path === "/admin") return "/phase1/admin";
+            m = path.match(/^\/campaign\/(\d+)$/);
+            if (m) {
+              var id = m[1];
+              var enc = q.get("encounter");
+              if (q.get("tab") === "settings") return "/phase1/campaign/" + id + "/settings";
+              if (enc && /^\d+$/.test(enc)) return "/phase1/campaign/" + id + "/encounters/" + enc;
+              return "/phase1/campaign/" + id;
+            }
             return "";
+          }
+          function navControl(node) {
+            var el = node.parentElement;
+            while (el && el !== document.body) {
+              if (el.tagName === "A" || el.tagName === "BUTTON") return el;
+              el = el.parentElement;
+            }
+            return null;
           }
           function inject() {
             if (!document.body) return;
@@ -28,7 +49,7 @@ services:
             var n;
             while ((n = walker.nextNode())) {
               if (n.textContent.trim() !== "Legacy Site") continue;
-              var el = n.parentElement;
+              var el = navControl(n);
               if (!el) continue;
               var next = el.nextElementSibling;
               if (next && next.getAttribute("data-wgui-nav") === "1") continue;
@@ -50,7 +71,6 @@ services:
             new MutationObserver(inject).observe(document.body, {
               childList: true,
               subtree: true,
-              characterData: true,
             });
           }
           if (document.body) start();
