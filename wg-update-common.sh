@@ -118,10 +118,10 @@ git_c() {
 assert_git_src() {
   local src="$1"
   [[ -d "$src" ]] || { echo "WG source not found: $src" >&2; return 1; }
-  [[ -d "$src/.git" ]] || {
+  if [[ ! -d "$src/.git" && ! -f "$src/.git" ]]; then
     echo "Not a git checkout (no .git): $src. Pass --src to the production wanderers-guide clone." >&2
     return 1
-  }
+  fi
   git_c "$src" remote get-url origin >/dev/null
 }
 
