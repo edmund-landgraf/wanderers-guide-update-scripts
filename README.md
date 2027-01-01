@@ -11,6 +11,7 @@ The scripts are intended to separate **official content updates** from **applica
 - `update-wg-migrations.sh` — applies those SQL files without rebuilding the frontend.
 - `wg-update-common.sh` — shared update, state, backup, Git, and database helper functions.
 - `wg-reload-official-content.sh` — swaps official catalog rows only (does not drop `public`). After a committed swap it will not restore the pre-apply dump or `git reset` to the old SHA.
+- `jxnm-catchup.sh` — operator-run preflight / scan / backup / upgrade / verify / rollback for a checkout that is far behind upstream. Dry-run unless `--execute`. Does not SSH. Plan: `docs/jxnm-catchup-plan.md`.
 
 ## Where this repo lives
 
@@ -19,6 +20,7 @@ The scripts are intended to separate **official content updates** from **applica
 | Edit / git on Windows | `D:\repos\edmund-landgraf\wanderers-guide-update-scripts` |
 | Production (vps-ahhh) | `~/wg-update-scripts` (this clone) |
 | WG Docker stack on vps-ahhh | `~/wanderers-guide` (pass as `--src`) |
+| vps-jxnm (amba, 2026-12-26) | No `~/wg-update-scripts`. Stale `~/wanderers-guide` was removed; live amba WG is on vps-ahhh. See [issue #1](https://github.com/edmund-landgraf/wanderers-guide-update-scripts/issues/1) and `docs/jxnm-catchup-plan.md`. |
 
 The scripts repo and the Wanderer's Guide compose checkout are different directories. `--src` always points at the compose checkout.
 
@@ -140,4 +142,18 @@ Do not substitute a destructive full database initialization for the protected o
 
 ## Current repository status
 
-This repository includes the four Linux scripts (`update-wg-content.sh`, `update-wg-non-content.sh`, `wg-update-common.sh`, `wg-reload-official-content.sh`). Push from Windows, pull on vps-ahhh into `~/wg-update-scripts`, then run against `~/wanderers-guide`. Logs default to `$HOME/logs/wg-update`.
+This repository includes the Linux update helpers plus `jxnm-catchup.sh` for a reviewed far-behind catch-up. Push from Windows, pull on the WG host into `~/wg-update-scripts`, then run against `~/wanderers-guide`. Logs default to `$HOME/logs/wg-update`.
+
+## Far-behind catch-up (issue #1)
+
+Do not `git pull` a multi-thousand-commit gap. On a **docker-era** checkout, after review:
+
+```bash
+~/wg-update-scripts/jxnm-catchup.sh preflight --src "$HOME/wanderers-guide"
+~/wg-update-scripts/jxnm-catchup.sh scan --src "$HOME/wanderers-guide" --fetch
+~/wg-update-scripts/jxnm-catchup.sh backup --src "$HOME/wanderers-guide" --execute --allow-host
+~/wg-update-scripts/jxnm-catchup.sh upgrade --src "$HOME/wanderers-guide" --execute --yes --allow-host
+~/wg-update-scripts/jxnm-catchup.sh verify --src "$HOME/wanderers-guide"
+```
+
+A behind-count near **2616** on current public `main` is a **2023** tree (pre-docker). The catch-up script refuses to fast-forward that. Details and migration attention list: `docs/jxnm-catchup-plan.md`.
